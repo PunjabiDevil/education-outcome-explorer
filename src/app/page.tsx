@@ -10,6 +10,7 @@ export default function Home() {
   const [data, setData] = useState<OutcomeRecord[]>([]);
   const [selectedField, setSelectedField] = useState("All");
   const [selectedSector, setSelectedSector] = useState("All");
+  const [selectedYear, setSelectedYear] = useState("All");
   const [exporting, setExporting] = useState(false);
   const dashboardRef = useRef<HTMLDivElement>(null);
 
@@ -29,14 +30,26 @@ export default function Home() {
     [data]
   );
 
+  const years = useMemo(
+    () =>
+      [
+        "All",
+        ...Array.from(new Set(data.map((d) => d.year))).sort((a, b) =>
+          b.localeCompare(a)
+        ),
+      ],
+    [data]
+  );
+
   const filtered = useMemo(() => {
     return data.filter((d) => {
       const matchField = selectedField === "All" || d.field === selectedField;
       const matchSector =
         selectedSector === "All" || d.sector === selectedSector;
-      return matchField && matchSector;
+      const matchYear = selectedYear === "All" || d.year === selectedYear;
+      return matchField && matchSector && matchYear;
     });
-  }, [data, selectedField, selectedSector]);
+  }, [data, selectedField, selectedSector, selectedYear]);
 
   const totalGraduates = filtered.reduce((acc, cur) => acc + cur.graduates, 0);
 
@@ -52,6 +65,7 @@ export default function Home() {
   const handleReset = () => {
     setSelectedField("All");
     setSelectedSector("All");
+    setSelectedYear("All");
   };
 
   const handleExportPng = async () => {
@@ -63,7 +77,7 @@ export default function Home() {
         backgroundColor: "#f8fafc",
       });
       const link = document.createElement("a");
-      link.download = `outcomepath-${selectedField.toLowerCase().replace(/\s+/g, "-")}.png`;
+      link.download = `outcomepath-${selectedField.toLowerCase().replace(/\s+/g, "-")}-${selectedYear}.png`;
       link.href = dataUrl;
       link.click();
     } finally {
@@ -75,6 +89,8 @@ export default function Home() {
   const startSalary = Math.round(weightedAvg("salary_1y"));
   const furtherStudy = weightedAvg("further_study_rate");
   const relevance = weightedAvg("course_relevance");
+  const hasSalaryData = startSalary > 0;
+  const hasRelevanceData = relevance > 0;
 
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col md:flex-row">
@@ -89,6 +105,23 @@ export default function Home() {
           </p>
 
           <div className="space-y-4">
+            <div>
+              <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
+                Graduation Year
+              </label>
+              <select
+                value={selectedYear}
+                onChange={(e) => setSelectedYear(e.target.value)}
+                className="w-full border border-slate-300 rounded-lg p-2 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              >
+                {years.map((y) => (
+                  <option key={y} value={y}>
+                    {y}
+                  </option>
+                ))}
+              </select>
+            </div>
+
             <div>
               <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
                 Degree Field
@@ -108,7 +141,7 @@ export default function Home() {
 
             <div>
               <label className="block text-xs font-semibold text-slate-600 uppercase mb-1.5">
-                Destination Sector
+                Destination / Level
               </label>
               <select
                 value={selectedSector}
@@ -134,7 +167,7 @@ export default function Home() {
         </div>
 
         <p className="text-[11px] text-slate-400 mt-8">
-          Sample cohort data · Ready for HEA / CSO CSV import
+          Source: CSO HEO18 (Ireland domicile, Year 1 post-graduation)
         </p>
       </aside>
 
@@ -149,6 +182,7 @@ export default function Home() {
             <p className="text-sm text-slate-500">
               Showing {totalGraduates.toLocaleString()} graduates across{" "}
               {filtered.length} cohort path{filtered.length === 1 ? "" : "s"}
+              {selectedYear !== "All" ? ` (${selectedYear})` : ""}
             </p>
           </div>
 
@@ -174,7 +208,7 @@ export default function Home() {
                 {empRate.toFixed(1)}%
               </p>
               <span className="inline-block mt-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">
-                Cohort avg
+                Includes Employment &amp; Ed.
               </span>
             </div>
 
@@ -183,10 +217,12 @@ export default function Home() {
                 Median Starting Salary
               </p>
               <p className="text-2xl font-bold text-slate-900 mt-1">
-                €{startSalary.toLocaleString()}
+                {hasSalaryData ? `€${startSalary.toLocaleString()}` : "N/A"}
               </p>
               <span className="inline-block mt-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">
-                Year 1 annualized
+                {hasSalaryData
+                  ? "Year 1 annualized"
+                  : "Pending CSO earnings CSV"}
               </span>
             </div>
 
@@ -207,10 +243,12 @@ export default function Home() {
                 Course Relevance
               </p>
               <p className="text-2xl font-bold text-slate-900 mt-1">
-                {relevance.toFixed(1)}%
+                {hasRelevanceData ? `${relevance.toFixed(1)}%` : "N/A"}
               </p>
               <span className="inline-block mt-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-teal-50 text-teal-700">
-                Relevant to role
+                {hasRelevanceData
+                  ? "Relevant to role"
+                  : "Not in HEO18 dataset"}
               </span>
             </div>
           </div>
@@ -219,13 +257,12 @@ export default function Home() {
           {filtered.length > 0 && (
             <div className="bg-indigo-50 border border-indigo-100 rounded-xl px-5 py-3.5 text-sm text-indigo-950">
               <strong>Counsellor Summary:</strong> In the current selection (
+              {selectedYear === "All" ? "All years" : selectedYear} ·{" "}
               {selectedField === "All" ? "All degree fields" : selectedField} →{" "}
-              {selectedSector === "All" ? "All sectors" : selectedSector}),{" "}
-              <strong>{empRate.toFixed(1)}%</strong> of graduates entered
-              employment with a weighted median starting salary of{" "}
-              <strong>€{startSalary.toLocaleString()}</strong>. About{" "}
-              <strong>{relevance.toFixed(1)}%</strong> report their role is
-              closely aligned with their degree.
+              {selectedSector === "All" ? "All levels" : selectedSector}),{" "}
+              <strong>{empRate.toFixed(1)}%</strong> of graduates were in
+              employment and <strong>{furtherStudy.toFixed(1)}%</strong> in
+              further education within Year 1 post-graduation.
             </div>
           )}
 
@@ -233,12 +270,21 @@ export default function Home() {
           {filtered.length > 0 ? (
             <>
               <SankeyFlow data={filtered} />
-              <SalaryChart data={filtered} />
+              {hasSalaryData ? (
+                <SalaryChart data={filtered} />
+              ) : (
+                <div className="bg-white rounded-xl border border-dashed border-slate-300 p-8 text-center text-sm text-slate-500">
+                  <strong>Salary chart awaiting earnings data:</strong> Import
+                  a CSO earnings CSV into <code>data-pipeline/raw/</code> and
+                  join it in <code>build_data.py</code> to populate 1-year,
+                  5-year, and 10-year bars.
+                </div>
+              )}
             </>
           ) : (
             <div className="bg-white rounded-xl border border-slate-200 p-12 text-center text-slate-500">
-              No graduate pathways match that exact field + sector combination.
-              Try resetting your filters.
+              No graduate pathways match that exact filter combination. Try
+              resetting your filters.
             </div>
           )}
         </div>
