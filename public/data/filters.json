@@ -1,18 +1,31 @@
 {
   "fields": [
-    "Business & Finance",
-    "Computer Science",
-    "Engineering & Tech",
-    "Health & Medicine",
-    "Humanities & Arts"
+    "Agriculture, Forestry, Fisheries and Veterinary",
+    "Arts and Humanities",
+    "Business, Administration and Law",
+    "Education",
+    "Engineering, Manufacturing and Construction",
+    "Health and Welfare",
+    "Information and Communication Technologies",
+    "Natural Sciences, Mathematics and Statistics",
+    "Services",
+    "Social Sciences, Journalism and Information"
   ],
   "institutions": [
-    "All Universities"
+    "Ireland (HEO18)"
   ],
   "years": [
-    "2024"
+    "2018",
+    "2019",
+    "2020",
+    "2021",
+    "2022"
   ],
   "levels": [
-    "Bachelor & Masters"
+    "NFQ Level 10",
+    "NFQ Level 6",
+    "NFQ Level 7",
+    "NFQ Level 8",
+    "NFQ Level 9"
   ]
 }
